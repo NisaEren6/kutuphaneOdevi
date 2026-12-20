@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kütüphane Sistemi</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f4f6f8; color: #1f2937; }
+    header { background: #0f766e; color: white; padding: 20px; text-align: center; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; gap: 24px; }
+    .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+    th { background: #f9fafb; font-weight: 600; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .oduncte { background: #fee2e2; color: #b91c1c; }
+    .rafta { background: #dcfce7; color: #15803d; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-top: 12px; }
+    input, select, button { padding: 9px 12px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+    button { background: #0f766e; color: white; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #115e59; }
+    .btn-iade { background: #374151; padding: 5px 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kütüphane Yönetim Sistemi</h1>
+    <p>Kitaplar, Yazarlar ve Ödünç Takibi</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Kitap Ödünç Ver</h2>
+      <form id="oduncForm" class="form-grid">
+        <select id="kitapSelect" required></select>
+        <input type="text" id="uyeAdi" placeholder="Üye adı soyadı" required />
+        <input type="date" id="alisTarihi" required />
+        <input type="date" id="iadeTarihi" required />
+        <button type="submit">Ödünç Ver</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Kitap Listesi (10 Kitap / 5 Yazar)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Kitap Adı</th>
+            <th>Yazar</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody id="kitapTablosu"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Ödünçler Tablosu (oduncler)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>kitap_id</th>
+            <th>uye_adi</th>
+            <th>alis_tarihi</th>
+            <th>iade_tarihi</th>
+            <th>İşlem</th>
+          </tr>
+        </thead>
+        <tbody id="oduncTablosu"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const kitaplar = [
+      { id: 1, ad: "Suç ve Ceza", yazar: "Fyodor Dostoyevski" },
+      { id: 2, ad: "Karamazov Kardeşler", yazar: "Fyodor Dostoyevski" },
+      { id: 3, ad: "Sefiller", yazar: "Victor Hugo" },
+      { id: 4, ad: "Notre Dame'ın Kamburu", yazar: "Victor Hugo" },
+      { id: 5, ad: "1984", yazar: "George Orwell" },
+      { id: 6, ad: "Hayvan Çiftliği", yazar: "George Orwell" },
+      { id: 7, ad: "Kürk Mantolu Madonna", yazar: "Sabahattin Ali" },
+      { id: 8, ad: "Kuyucaklı Yusuf", yazar: "Sabahattin Ali" },
+      { id: 9, ad: "Simyacı", yazar: "Paulo Coelho" },
+      { id: 10, ad: "Veronika Ölmek İstiyor", yazar: "Paulo Coelho" }
+    ];
+
+    const oduncler = [
+      { kitap_id: 1, uye_adi: "Ahmet Yılmaz", alis_tarihi: "2026-12-10", iade_tarihi: "2026-12-24" },
+      { kitap_id: 5, uye_adi: "Zeynep Kaya", alis_tarihi: "2026-12-15", iade_tarihi: "2026-12-29" }
+    ];
+
+    function render() {
+      const oduncIds = new Set(oduncler.map(o => o.kitap_id));
+
+      document.getElementById("kitapTablosu").innerHTML = kitaplar.map(k => {
+        const oduncte = oduncIds.has(k.id);
+        return `
+          <tr>
+            <td>${k.id}</td>
+            <td>${k.ad}</td>
+            <td>${k.yazar}</td>
+            <td><span class="badge ${oduncte ? "oduncte" : "rafta"}">${oduncte ? "Ödünçte" : "Rafta"}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("oduncTablosu").innerHTML = oduncler.map((o, idx) => `
+        <tr>
+          <td>${o.kitap_id}</td>
+          <td>${o.uye_adi}</td>
+          <td>${o.alis_tarihi}</td>
+          <td>${o.iade_tarihi}</td>
+          <td><button class="btn-iade" onclick="iadeEt(${idx})">İade Al</button></td>
+        </tr>
+      `).join("");
+
+      const musaitKitaplar = kitaplar.filter(k => !oduncIds.has(k.id));
+      document.getElementById("kitapSelect").innerHTML = musaitKitaplar.length
+        ? musaitKitaplar.map(k => `<option value="${k.id}">${k.id} - ${k.ad}</option>`).join("")
+        : `<option value="">Tüm kitaplar ödünçte</option>`;
+    }
+
+    window.iadeEt = function(idx) {
+      oduncler.splice(idx, 1);
+      render();
+    };
+
+    document.getElementById("oduncForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const kitapId = Number(document.getElementById("kitapSelect").value);
+      if (!kitapId) return;
+      oduncler.push({
+        kitap_id: kitapId,
+        uye_adi: document.getElementById("uyeAdi").value,
+        alis_tarihi: document.getElementById("alisTarihi").value,
+        iade_tarihi: document.getElementById("iadeTarihi").value
+      });
+      e.target.reset();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
